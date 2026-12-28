@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中国宽基 ETF 资金流向监控 | 上交所・深交所每日份额净流入 (2020 至今)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">ETF FLOW</div>
+        <div>
+          <h1>中国宽基 ETF 资金流向监控</h1>
+          <p class="subtitle">上交所 / 深交所官方每日份额 × 单位净值（含拆分校正）· 2020-01-02 至今全历史可倒查导出</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <div class="status-pill" id="statusPill">数据加载中...</div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline" id="btnExportSummaryAll" title="导出2020年至今每日汇总CSV">导出每日汇总 CSV</button>
+          <a class="btn btn-ghost" href="#methodology">口径说明</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card kpi-core">
+        <div class="kpi-header">
+          <span class="kpi-label">★ 国家队核心池（17只）当日净流入</span>
+          <span class="kpi-tag" id="kpiLatestDate">--</span>
+        </div>
+        <div class="kpi-value" id="kpiCore1d">--</div>
+        <div class="kpi-sub" id="kpiCoreSub">近5日 -- · 近20日 -- · 总规模 --</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">全部主要宽基（77只）当日净流入</span>
+          <span class="kpi-tag">全宽基汇总</span>
+        </div>
+        <div class="kpi-value" id="kpiAll1d">--</div>
+        <div class="kpi-sub" id="kpiAllSub">近5日 -- · 近20日 -- · 总规模 --</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">沪深300 宽基当日净流入</span>
+          <span class="kpi-tag">核心权重</span>
+        </div>
+        <div class="kpi-value" id="kpi3001d">--</div>
+        <div class="kpi-sub" id="kpi300Sub">近5日 -- · 近20日 -- · 总规模 --</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">国家队核心池 2020 至今累计净流入</span>
+          <span class="kpi-tag" id="kpiSpanDays">-- 交易日</span>
+        </div>
+        <div class="kpi-value" id="kpiCoreCum">--</div>
+        <div class="kpi-sub" id="kpiCumSub">全宽基累计 -- · 年初至今 --</div>
+      </div>
+    </section>
+
+    <!-- Index Family Strip -->
+    <section class="panel compact-panel">
+      <div class="panel-head">
+        <h2>各宽基指数家族资金流向概览</h2>
+        <span class="muted">点击任意卡片可快速切换下方趋势图与筛选列表（单位：亿元；红流入 / 绿流出）</span>
+      </div>
+      <div class="index-cards" id="indexCards"></div>
+    </section>
+
+    <!-- Main Historical Trend Chart -->
+    <section class="panel">
+      <div class="panel-head wrap-head">
+        <div>
+          <h2 id="mainChartTitle">国家队核心池（17只）每日净流入与累计走势</h2>
+          <p class="muted">点击柱状图任意日期，下方表格将自动跳转至该历史交易日明细</p>
+        </div>
+        <div class="chart-controls">
+          <select id="chartSeriesSelect" class="select-input">
+            <option value="core">★ 国家队核心池（17只）</option>
+            <option value="all">全部主要宽基（77只）</option>
+          </select>
+          <div class="seg-group" id="mainRangeGroup">
+            <button class="seg-btn" data-range="22">近1月</button>
+            <button class="seg-btn" data-range="66">近3月</button>
+            <button class="seg-btn active" data-range="250">近1年</button>
+            <button class="seg-btn" data-range="750">近3年</button>
+            <button class="seg-btn" data-range="all">2020至今</button>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="toggleHs300Overlay" checked />
+            <span>叠加沪深300(510300)净值</span>
+          </label>
+        </div>
+      </div>
+      <div id="mainChart" class="chart-box-lg"></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar">
+      <button class="tab-btn active" data-tab="tabDaily">每日 ETF 资金流明细表（可倒序查至 2020）</button>
+      <button class="tab-btn" data-tab="tabSingle">单只 ETF 完整历史走势（2020 至今）</button>
+      <button class="tab-btn" data-tab="tabHistory">每日宽基汇总流水（按日期倒序 / 护盘榜）</button>
+    </nav>
+
+    <!-- TAB 1: Cross-Sectional Daily ETF Table -->
+    <section class="panel tab-panel active" id="tabDaily">
+      <div class="toolbar">
+        <div class="date-navigator">
+          <label class="ctrl-label">查询交易日：</label>
+          <button class="btn btn-sm btn-outline" id="btnPrevDate" title="查看更早一个交易日">◀ 前一日</button>
+          <select id="dateSelect" class="select-input date-select"></select>
+          <button class="btn btn-sm btn-outline" id="btnNextDate" title="查看更晚一个交易日">后一日 ▶</button>
+          <button class="btn btn-sm btn-ghost" id="btnLatestDate">最新</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="text" id="tableSearch" class="text-input" placeholder="搜代码或名称，如 510300 / 创业板" />
+          <select id="exchangeFilter" class="select-input">
+            <option value="ALL">沪深全部</option>
+            <option value="SSE">仅上交所 (SSE)</option>
+            <option value="SZSE">仅深交所 (SZSE)</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="btnExportDailyTable">导出当日表格 CSV</button>
+        </div>
+      </div>
+
+      <div class="filter-pills" id="indexFilterPills"></div>
+
+      <div class="day-summary-banner" id="daySummaryBanner"></div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="dailyTable">
+          <thead>
+            <tr>
+              <th data-sort="code">代码 / 名称</th>
+              <th data-sort="index">宽基类别</th>
+              <th data-sort="nav" class="num">单位净值</th>
+              <th data-sort="ret_pct" class="num">日涨跌幅</th>
+              <th data-sort="shares_wan" class="num">总份额(万份)</th>
+              <th data-sort="share_chg_wan" class="num">份额增减(万份)</th>
+              <th data-sort="inflow_1d" class="num">当日净流入(亿)</th>
+              <th data-sort="aum_yi" class="num">基金规模(亿)</th>
+              <th data-sort="inflow_5d" class="num col-latest-only">近5日(亿)</th>
+              <th data-sort="inflow_20d" class="num col-latest-only">近20日(亿)</th>
+              <th data-sort="inflow_ytd" class="num col-latest-only">年初至今(亿)</th>
+              <th data-sort="inflow_2020" class="num col-latest-only">2020至今(亿)</th>
+              <th class="center">历史走势</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: Single ETF Deep Dive (2020 -> Present) -->
+    <section class="panel tab-panel" id="tabSingle">
+      <div class="toolbar">
+        <div class="single-picker">
+          <label class="ctrl-label">选择宽基 ETF：</label>
+          <select id="singleEtfSelect" class="select-input single-select"></select>
+          <div class="seg-group" id="singleRangeGroup">
+            <button class="seg-btn" data-range="66">近3月</button>
+            <button class="seg-btn" data-range="250">近1年</button>
+            <button class="seg-btn" data-range="750">近3年</button>
+            <button class="seg-btn active" data-range="all">2020至今全历史</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary btn-sm" id="btnExportSingleEtf">导出该 ETF 全历史 CSV</button>
+        </div>
+      </div>
+
+      <div class="single-kpis" id="singleKpis"></div>
+
+      <div class="single-charts">
+        <div>
+          <h3 class="sub-chart-title">每日净流入/流出（亿元）与 单位净值 / 累计净流入走势</h3>
+          <div id="singleFlowChart" class="chart-box-md"></div>
+        </div>
+        <div>
+          <h3 class="sub-chart-title">基金总份额（亿份）与 资产规模（亿元）历史走势</h3>
+          <div id="singleShareChart" class="chart-box-md"></div>
+        </div>
+      </div>
+
+      <div class="toolbar sub-toolbar">
+        <div class="single-date-filter">
+          <span class="ctrl-label">历史明细（默认按日期倒序）：</span>
+          <input type="date" id="singleStartDate" class="text-input date-input" />
+          <span>至</span>
+          <input type="date" id="singleEndDate" class="text-input date-input" />
+          <button class="btn btn-sm btn-outline" id="btnSingleResetDates">重置全区间</button>
+        </div>
+        <div class="pagination-bar" id="singlePagination"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>交易日期</th>
+              <th class="num">单位净值</th>
+              <th class="num">日涨跌幅</th>
+              <th class="num">总份额(万份)</th>
+              <th class="num">份额增减(万份)</th>
+              <th class="num">当日净流入(亿元)</th>
+              <th class="num">2020至今累计净流入(亿元)</th>
+              <th class="num">基金规模(亿元)</th>
+            </tr>
+          </thead>
+          <tbody id="singleTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: Reverse-Chronological Daily Aggregate History -->
+    <section class="panel tab-panel" id="tabHistory">
+      <div class="toolbar">
+        <div class="single-date-filter">
+          <label class="ctrl-label">年份筛选：</label>
+          <select id="historyYearSelect" class="select-input">
+            <option value="ALL">2020 至今全部年份</option>
+          </select>
+          <label class="ctrl-label">排序方式：</label>
+          <select id="historySortSelect" class="select-input">
+            <option value="date_desc">按日期倒序（最新 → 2020）</option>
+            <option value="date_asc">按日期正序（2020 → 最新）</option>
+            <option value="core_desc">按国家队核心池单日净流入最大</option>
+            <option value="core_asc">按国家队核心池单日净流出最大</option>
+            <option value="all_desc">按全宽基单日净流入最大</option>
+            <option value="all_asc">按全宽基单日净流出最大</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <div class="pagination-bar" id="historyPagination"></div>
+          <button class="btn btn-primary btn-sm" id="btnExportHistoryCsv">导出当前筛选汇总 CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>交易日期</th>
+              <th class="num">★核心池17只(亿)</th>
+              <th class="num">全部宽基77只(亿)</th>
+              <th class="num">沪深300(亿)</th>
+              <th class="num">上证50(亿)</th>
+              <th class="num">中证500(亿)</th>
+              <th class="num">中证1000(亿)</th>
+              <th class="num">中证A500(亿)</th>
+              <th class="num">创业板(亿)</th>
+              <th class="num">科创板(亿)</th>
+              <th class="num">沪深300净值</th>
+              <th class="num">宽基总规模(亿)</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Methodology -->
+    <section class="panel methodology" id="methodology">
+      <h2>数据来源、计算口径与自动更新说明</h2>
+      <div class="method-grid">
+        <div>
+          <h4>1. 原始官方数据源</h4>
+          <ul>
+            <li><strong>上交所 ETF 每日份额</strong>：上海证券交易所官方每日 ETF 规模统计（<code>COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L</code>），单位：万份。</li>
+            <li><strong>深交所 ETF 每日份额</strong>：深圳证券交易所官方基金规模历史报表（<code>scsj_fund_jjgm</code>），由原表“份”换算为“万份”。</li>
+            <li><strong>每日单位净值 (NAV)</strong>：公开基金历史净值序列（含净值涨跌幅与拆分标注）。</li>
+          </ul>
+        </div>
+        <div>
+          <h4>2. 净流入计算与拆分校正</h4>
+          <ul>
+            <li><strong>核心公式</strong>：<code>当日净流入(亿元) = (当日份额 − 调整后前日份额)(万份) × 当日单位净值 ÷ 10000</code>。</li>
+            <li><strong>份额拆分校正</strong>：当 ETF 发生份额拆分或折算时，脚本会结合当日真实净值涨跌幅与拆分标注自动折算前日基准份额，消除虚假资金脉冲。</li>
+            <li><strong>国家队核心池（17只）</strong>：标记中央汇金及汇金资管历史重仓集中度最高的头部宽基（如 510300、510310、510330、159919、510050、510500、512100、159845、159915、588000 等）。</li>
+          </ul>
+        </div>
+        <div>
+          <h4>3. 自动更新机制与免责声明</h4>
+          <ul>
+            <li><strong>定时更新</strong>：由 GitHub Actions 在每个中国工作日 <strong>北京时间 09:30（及 10:15 补偿检查）</strong>自动抓取前一交易日交易所确认份额与净值并更新页面；遇节假日无新数据时自动跳过。</li>
+            <li><strong>免责提示</strong>：本工具仅用于公开交易所数据的统计整理与可视化观察，ETF 份额变动包含国家队、险资、公私募及散户共同作用，不构成任何投资建议。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>中国宽基 ETF 资金流向监控 · 数据起止：<strong id="footerSpan">--</strong> · 每日北京时间 09:30 自动更新</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
