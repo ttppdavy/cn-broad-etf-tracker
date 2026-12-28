@@ -334,14 +334,15 @@
           },
         },
         legend: {
-          top: 0,
-          left: 0,
+          top: 2,
+          left: "center",
+          type: "scroll",
           textStyle: { fontSize: 12, color: "#475569" },
         },
         grid: {
-          top: 38,
+          top: 58,
           left: 58,
-          right: state.showHs300 ? 122 : 66,
+          right: state.showHs300 ? 124 : 68,
           bottom: 58,
         },
         xAxis: {
@@ -364,9 +365,11 @@
   // Tab 1: Cross-sectional table for any selected date
   function renderIndexPills() {
     const wrap = $("indexFilterPills");
+    const dayRows = state.currentDayRows.length ? state.currentDayRows : (state.latest ? state.latest.rows : []);
+    const coreCnt = dayRows.filter((r) => r.core).length;
     const items = [
-      { key: "ALL", label: "全部宽基 (77)" },
-      { key: "CORE", label: "★ 国家队核心池 (17)" },
+      { key: "ALL", label: `全部宽基 (${dayRows.length})` },
+      { key: "CORE", label: `★ 国家队核心池 (${coreCnt})` },
       ...state.meta.index_families.map((idx) => ({ key: idx, label: idx })),
     ];
     wrap.innerHTML = items
@@ -422,6 +425,7 @@
         };
       });
     }
+    renderIndexPills();
     renderDailyTable();
   }
 
@@ -599,13 +603,13 @@
       {
         animationDuration: 250,
         tooltip: { trigger: "axis", axisPointer: { type: "cross" } },
-        legend: { top: 0, textStyle: { fontSize: 11.5 } },
-        grid: { top: 34, left: 52, right: 110, bottom: 52 },
+        legend: { top: 2, left: "center", type: "scroll", textStyle: { fontSize: 11.5 } },
+        grid: { top: 56, left: 52, right: 114, bottom: 52 },
         xAxis: { type: "category", data: dSlice, axisLabel: { fontSize: 11 } },
         yAxis: [
           { type: "value", name: "单日(亿)", axisLabel: { fontSize: 11 }, splitLine: { lineStyle: { color: "#f1f5f9" } } },
           { type: "value", name: "累计(亿)", position: "right", axisLabel: { fontSize: 11, color: "#1d4ed8" }, splitLine: { show: false } },
-          { type: "value", name: "净值", position: "right", offset: 52, scale: true, axisLabel: { fontSize: 11, color: "#d97706" }, splitLine: { show: false } },
+          { type: "value", name: "净值", position: "right", offset: 54, scale: true, axisLabel: { fontSize: 11, color: "#d97706" }, splitLine: { show: false } },
         ],
         dataZoom: [
           { type: "inside" },
@@ -616,6 +620,7 @@
             name: "单日净流入(亿)",
             type: "bar",
             yAxisIndex: 0,
+            itemStyle: { color: "#d92d20" },
             data: fSlice.map((v) => ({ value: v, itemStyle: { color: v >= 0 ? "#d92d20" : "#099250" } })),
             barMaxWidth: 10,
           },
@@ -625,6 +630,7 @@
             yAxisIndex: 1,
             showSymbol: false,
             lineStyle: { width: 1.8, color: "#1d4ed8" },
+            itemStyle: { color: "#1d4ed8" },
             data: cSlice,
           },
           {
@@ -633,6 +639,7 @@
             yAxisIndex: 2,
             showSymbol: false,
             lineStyle: { width: 1.5, type: "dashed", color: "#d97706" },
+            itemStyle: { color: "#d97706" },
             data: nSlice,
           },
         ],
@@ -644,8 +651,8 @@
       {
         animationDuration: 250,
         tooltip: { trigger: "axis", axisPointer: { type: "cross" } },
-        legend: { top: 0, textStyle: { fontSize: 11.5 } },
-        grid: { top: 34, left: 54, right: 56, bottom: 52 },
+        legend: { top: 2, left: "center", type: "scroll", textStyle: { fontSize: 11.5 } },
+        grid: { top: 56, left: 54, right: 56, bottom: 52 },
         xAxis: { type: "category", data: dSlice, axisLabel: { fontSize: 11 } },
         yAxis: [
           { type: "value", name: "总份额(亿份)", axisLabel: { fontSize: 11 }, splitLine: { lineStyle: { color: "#f1f5f9" } } },

@@ -189,7 +189,7 @@ body {
 }
 
 .text-input {
-  min-width: 210px;
+  min-width: 240px;
 }
 .date-input {
   min-width: 135px;
@@ -425,6 +425,7 @@ body {
   margin-top: 18px;
   border-bottom: 2px solid var(--border);
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .tab-btn {
@@ -744,9 +745,13 @@ body {
   .method-grid { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 768px) {
+  .topbar { position: static; }
+}
+
 @media (max-width: 640px) {
   .kpi-grid { grid-template-columns: 1fr; }
   .brand h1 { font-size: 17px; }
   .chart-box-lg { height: 340px; }
-  .text-input { min-width: 150px; }
+  .text-input { min-width: 170px; }
 }

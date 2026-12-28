@@ -142,7 +142,7 @@ def save_shares_csv(shares: dict[tuple[str, str], float]) -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     tmp = SHARES_CSV.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["date", "code", "shares_wan"])
         for (d, code) in sorted(shares.keys()):
             w.writerow([d, code, f"{shares[(d, code)]:.4f}"])
@@ -170,7 +170,7 @@ def save_navs_csv(navs: dict[tuple[str, str], tuple[float, float | None, str]]) 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     tmp = NAVS_CSV.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["date", "code", "nav", "ret_pct", "split_note"])
         for (d, code) in sorted(navs.keys()):
             nav, ret, note = navs[(d, code)]
